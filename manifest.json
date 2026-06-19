@@ -1,0 +1,9 @@
+{
+  "name": "할 일 목록",
+  "short_name": "Todo",
+  "start_url": "./index.html",
+  "display": "standalone",
+  "background_color": "#ffffff",
+  "theme_color": "#4f46e5",
+  "icons": []
+}

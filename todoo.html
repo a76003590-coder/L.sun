@@ -1,0 +1,501 @@
+<!DOCTYPE html>
+<html lang="ko">
+<head>
+<meta name="theme-color" content="#4f46e5">
+<link rel="manifest" href="manifest.json">
+
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>할 일 목록</title>
+
+<style>
+* {
+    margin: 0;
+    padding: 0;
+    box-sizing: border-box;
+}
+
+:root {
+    --bg: #f5f7fb;
+    --card: #ffffff;
+    --text: #111827;
+    --subtext: #6b7280;
+    --border: #e5e7eb;
+    --primary: #4f46e5;
+    --primary-hover: #4338ca;
+}
+
+body.dark {
+    --bg: #111827;
+    --card: #1f2937;
+    --text: #f9fafb;
+    --subtext: #9ca3af;
+    --border: #374151;
+}
+
+body {
+    font-family: "Noto Sans KR", sans-serif;
+    background: var(--bg);
+    color: var(--text);
+    min-height: 100vh;
+    padding: 20px;
+    transition: 0.3s;
+}
+
+.container {
+    max-width: 700px;
+    margin: auto;
+    background: var(--card);
+    padding: 24px;
+    border-radius: 18px;
+    box-shadow: 0 10px 30px rgba(0,0,0,0.08);
+}
+
+h1 {
+    text-align: center;
+    margin-bottom: 20px;
+}
+
+.theme-toggle {
+    display: flex;
+    justify-content: flex-end;
+    margin-bottom: 15px;
+}
+
+.theme-toggle button {
+    border: none;
+    padding: 10px 14px;
+    border-radius: 10px;
+    cursor: pointer;
+    background: #111827;
+    color: white;
+}
+
+.input-group {
+    display: flex;
+    gap: 10px;
+    margin-bottom: 20px;
+}
+
+.input-group input[type="text"],
+.input-group input[type="date"] {
+    padding: 12px;
+    border: 1px solid var(--border);
+    border-radius: 10px;
+    font-size: 15px;
+    background: var(--card);
+    color: var(--text);
+}
+
+.input-group input[type="text"] {
+    flex: 1;
+}
+
+.input-group button {
+    padding: 12px 18px;
+    border: none;
+    border-radius: 10px;
+    cursor: pointer;
+    background: var(--primary);
+    color: white;
+}
+
+.input-group button:hover {
+    background: var(--primary-hover);
+}
+
+.progress-box {
+    margin-bottom: 20px;
+}
+
+.progress-info {
+    display: flex;
+    justify-content: space-between;
+    margin-bottom: 8px;
+    color: var(--subtext);
+}
+
+.progress-bar {
+    width: 100%;
+    height: 12px;
+    background: var(--border);
+    border-radius: 999px;
+    overflow: hidden;
+}
+
+.progress-fill {
+    height: 100%;
+    width: 0%;
+    background: #22c55e;
+    transition: width 0.3s ease;
+}
+
+ul {
+    list-style: none;
+}
+
+.todo-item {
+    display: flex;
+    align-items: center;
+    gap: 12px;
+    padding: 14px;
+    border: 1px solid var(--border);
+    border-radius: 12px;
+    margin-bottom: 10px;
+}
+
+.todo-content {
+    flex: 1;
+}
+
+.todo-text {
+    font-size: 16px;
+}
+
+.completed .todo-text {
+    text-decoration: line-through;
+    color: var(--subtext);
+}
+
+.todo-date {
+    margin-top: 4px;
+    font-size: 13px;
+    color: var(--subtext);
+}
+
+.todo-date.urgent {
+    color: #dc2626;
+    font-weight: 700;
+}
+
+body.dark .todo-date.urgent {
+    color: #f87171;
+}
+
+.todo-item.urgent-task {
+    border: 2px solid #ef4444;
+    background: rgba(239, 68, 68, 0.08);
+}
+
+.delete-btn {
+    border: none;
+    background: #ef4444;
+    color: white;
+    padding: 8px 12px;
+    border-radius: 8px;
+    cursor: pointer;
+}
+
+.delete-btn:hover {
+    background: #dc2626;
+}
+
+.empty {
+    text-align: center;
+    color: var(--subtext);
+    padding: 20px;
+}
+
+@media (max-width: 600px) {
+
+    .input-group {
+        flex-direction: column;
+    }
+
+    .input-group button {
+        width: 100%;
+    }
+
+    .todo-item {
+        align-items: flex-start;
+    }
+}
+</style>
+</head>
+<body>
+
+<div class="container">
+
+    <div class="theme-toggle">
+        <button id="themeBtn">🌙 다크 모드</button>
+    </div>
+
+    <h1>📝 할 일 목록</h1>
+
+    <div class="input-group">
+        <input
+            id="todoInput"
+            type="text"
+            placeholder="할 일을 입력하세요">
+
+        <input
+            id="dueDateInput"
+            type="date">
+
+        <button id="addBtn">추가</button>
+    </div>
+
+    <div class="progress-box">
+        <div class="progress-info">
+            <span id="progressText">0 / 0 완료</span>
+            <span id="progressPercent">0%</span>
+        </div>
+
+        <div class="progress-bar">
+            <div id="progressFill" class="progress-fill"></div>
+        </div>
+    </div>
+
+    <ul id="todoList"></ul>
+
+    <div id="emptyMessage" class="empty">
+        등록된 할 일이 없습니다.
+    </div>
+
+</div>
+
+<script>
+const todoInput = document.getElementById("todoInput");
+const dueDateInput = document.getElementById("dueDateInput");
+const addBtn = document.getElementById("addBtn");
+const todoList = document.getElementById("todoList");
+
+const progressText = document.getElementById("progressText");
+const progressPercent = document.getElementById("progressPercent");
+const progressFill = document.getElementById("progressFill");
+
+const emptyMessage = document.getElementById("emptyMessage");
+const themeBtn = document.getElementById("themeBtn");
+
+let todos = [];
+
+function saveTodos() {
+    localStorage.setItem("todos", JSON.stringify(todos));
+}
+
+function loadTodos() {
+    const saved = localStorage.getItem("todos");
+
+    if (saved) {
+        todos = JSON.parse(saved);
+    }
+
+    renderTodos();
+}
+
+function loadTheme() {
+    const savedTheme = localStorage.getItem("theme");
+
+    if (savedTheme === "dark") {
+        document.body.classList.add("dark");
+        themeBtn.textContent = "☀️ 라이트 모드";
+    }
+}
+
+function toggleTheme() {
+    document.body.classList.toggle("dark");
+
+    const dark =
+        document.body.classList.contains("dark");
+
+    localStorage.setItem(
+        "theme",
+        dark ? "dark" : "light"
+    );
+
+    themeBtn.textContent =
+        dark
+        ? "☀️ 라이트 모드"
+        : "🌙 다크 모드";
+}
+
+function getRemainingDays(dateString) {
+
+    if (!dateString) return null;
+
+    const today = new Date();
+    today.setHours(0,0,0,0);
+
+    const target = new Date(dateString);
+    target.setHours(0,0,0,0);
+
+    return Math.ceil(
+        (target - today) /
+        (1000 * 60 * 60 * 24)
+    );
+}
+
+function getDday(dateString) {
+
+    if (!dateString) return "";
+
+    const diff =
+        getRemainingDays(dateString);
+
+    if (diff > 0) return `D-${diff}`;
+    if (diff === 0) return "D-Day";
+
+    return `D+${Math.abs(diff)}`;
+}
+
+function updateProgress() {
+
+    const total = todos.length;
+    const completed =
+        todos.filter(t => t.completed).length;
+
+    const percent =
+        total === 0
+        ? 0
+        : Math.round(
+            (completed / total) * 100
+        );
+
+    progressText.textContent =
+        `${completed} / ${total} 완료`;
+
+    progressPercent.textContent =
+        `${percent}%`;
+
+    progressFill.style.width =
+        `${percent}%`;
+
+    emptyMessage.style.display =
+        total === 0
+        ? "block"
+        : "none";
+}
+
+function renderTodos() {
+
+    todoList.innerHTML = "";
+
+    todos.forEach((todo, index) => {
+
+        const li =
+            document.createElement("li");
+
+        li.className =
+            `todo-item ${todo.completed ? "completed" : ""}`;
+
+        li.innerHTML = `
+            <input type="checkbox"
+                ${todo.completed ? "checked" : ""}>
+
+            <div class="todo-content">
+                <div class="todo-text"></div>
+                <div class="todo-date"></div>
+            </div>
+
+            <button class="delete-btn">
+                삭제
+            </button>
+        `;
+
+        li.querySelector(".todo-text")
+          .textContent = todo.text;
+
+        const dateElement =
+            li.querySelector(".todo-date");
+
+        if (todo.dueDate) {
+
+            dateElement.textContent =
+                `${todo.dueDate} (${getDday(todo.dueDate)})`;
+
+            const remaining =
+                getRemainingDays(todo.dueDate);
+
+            if (remaining <= 3) {
+                dateElement.classList.add("urgent");
+                li.classList.add("urgent-task");
+            }
+        }
+
+        const checkbox =
+            li.querySelector("input");
+
+        checkbox.addEventListener(
+            "change",
+            () => {
+                todos[index].completed =
+                    checkbox.checked;
+
+                saveTodos();
+                renderTodos();
+            }
+        );
+
+        li.querySelector(".delete-btn")
+          .addEventListener(
+            "click",
+            () => {
+                todos.splice(index, 1);
+                saveTodos();
+                renderTodos();
+            }
+        );
+
+        todoList.appendChild(li);
+    });
+
+    updateProgress();
+}
+
+function addTodo() {
+
+    const text =
+        todoInput.value.trim();
+
+    if (!text) {
+        alert("할 일을 입력해주세요.");
+        return;
+    }
+
+    todos.push({
+        text,
+        dueDate: dueDateInput.value,
+        completed: false
+    });
+
+    saveTodos();
+    renderTodos();
+
+    todoInput.value = "";
+    dueDateInput.value = "";
+    todoInput.focus();
+}
+
+addBtn.addEventListener(
+    "click",
+    addTodo
+);
+
+todoInput.addEventListener(
+    "keypress",
+    (e) => {
+        if (e.key === "Enter") {
+            addTodo();
+        }
+    }
+);
+
+themeBtn.addEventListener(
+    "click",
+    toggleTheme
+);
+
+loadTheme();
+loadTodos();
+</script>
+
+<script>
+if ('serviceWorker' in navigator) {
+  window.addEventListener('load', () => {
+    navigator.serviceWorker.register('./service-worker.js');
+  });
+}
+</script>
+
+</body>
+</html>
